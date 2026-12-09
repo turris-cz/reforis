@@ -408,23 +408,11 @@ exports[`<Cards/> <OpenVPNClientsCard/> Snapshot: contains clients 1`] = `
             />
           </button>
         </div>
-        <div
-          class="table-responsive"
+        <p
+          class="text-muted"
         >
-          <table
-            class="table table-borderless table-hover col-12 mb-0"
-          >
-            <tbody>
-              <tr>
-                <td
-                  class="text-muted"
-                >
-                  Currently, there are no connected OpenVPN clients.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+          There are no OpenVPN clients.
+        </p>
       </div>
     </div>
   </div>
