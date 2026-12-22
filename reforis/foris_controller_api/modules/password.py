@@ -6,7 +6,7 @@
 from flask import current_app, jsonify, request
 from flask_babel import gettext as _
 
-from reforis.utils import APIError, _decode_password_to_base64, check_password
+from reforis.utils import APIError, _decode_password_to_base64, check_password, check_root_password
 
 from .utils import validate_json
 
@@ -14,16 +14,17 @@ from .utils import validate_json
 def password():
     """
     .. http:get:: /api/password
-        Get information about current password is set or not.`.
+        Get information about current passwords are set or not.`.
 
         **Example request**:
 
         .. sourcecode:: http
 
-            {"password_set": true}
+            {"password_set": true, "root_password_set": true}
 
     .. http:post:: /api/password
-        Update `root` or `foris` password (or both).
+        Update `root` or `foris` password (or both). `root_current_password` is required
+        to change `root_password` when it is already set.
 
         **Example request**:
 
@@ -32,19 +33,25 @@ def password():
             {
                 "foris_current_password": "current_Foris_password",
                 "newForisPassword":"new_Foris_password",
+                "root_current_password": "current_root_password",
                 "root_password": "root_Foris_password"
             }
     """
     response = {}
     if request.method == "GET":
         response["password_set"] = current_app.backend.perform("web", "get_data")["password_ready"]
+        response["root_password_set"] = check_root_password("") != "unset"
 
     elif request.method == "POST":
         data = request.json
-        validate_json(data, {"foris_current_password": str})
+        optional = ("foris_password", "root_current_password", "root_password")
+        validate_json(data, {"foris_current_password": str, **{name: str for name in optional if name in (data or {})}})
 
         if not check_password(data["foris_current_password"]):
             raise APIError(_("Wrong current password."), 400)
+
+        if data.get("root_password", False) and not _can_set_root_password(data):
+            raise APIError(_("Wrong current advanced administration password."), 400)
 
         if data.get("foris_password", False):
             response["foris_password"] = _update_password("foris", data["foris_password"])
@@ -53,6 +60,16 @@ def password():
             response["root_password"] = _update_password("system", data["root_password"])
 
     return jsonify(response)
+
+
+def _can_set_root_password(data: dict) -> bool:
+    if check_root_password(data.get("root_current_password", "")) in ("good", "unset"):
+        return True
+    # Turris Shield has one password for both, so it always sets them together
+    return (
+        data["root_password"] == data.get("foris_password")
+        and current_app.backend.perform("about", "get").get("customization") == "shield"
+    )
 
 
 def _update_password(password_type: str, password: str) -> dict:

@@ -50,6 +50,7 @@ export default function Password({ postCallback }) {
             newForisPassword: "",
             newForisPasswordRepeat: "",
             sameForRoot: false,
+            currentRootPassword: "",
             newRootPassword: "",
             newRootPasswordRepeat: "",
         });
@@ -70,8 +71,10 @@ export default function Password({ postCallback }) {
             foris_password: formState.data.newForisPassword,
         };
         if (customization) data.root_password = formState.data.newForisPassword;
-        if (formState.data.sameForRoot)
+        if (formState.data.sameForRoot) {
+            data.root_current_password = formState.data.currentRootPassword;
             data.root_password = formState.data.newForisPassword;
+        }
         post({ data });
     };
 
@@ -80,6 +83,7 @@ export default function Password({ postCallback }) {
         dismissAlert();
         const data = {
             foris_current_password: formState.data.currentForisPassword,
+            root_current_password: formState.data.currentRootPassword,
             root_password: formState.data.newRootPassword,
         };
         post({ data });
@@ -113,13 +117,15 @@ export default function Password({ postCallback }) {
                     _("Your password was set successfully."),
                     ALERT_TYPES.SUCCESS
                 );
+                // Root password could have been set for the first time
+                getPassword();
                 postCallback();
             } else if (postState.state === API_STATE.ERROR) {
                 setAlert(postState.data);
             }
             resetPasswordForm();
         }
-    }, [postState, resetPasswordForm, postCallback, setAlert]);
+    }, [postState, resetPasswordForm, postCallback, setAlert, getPassword]);
 
     if (!formState.data) {
         return null;
@@ -154,6 +160,7 @@ export default function Password({ postCallback }) {
                     setFormValue={onFormChangeHandler}
                     postForisPassword={postForisPassword}
                     passwordSet={getPasswordResponse.data.password_set}
+                    rootPasswordSet={getPasswordResponse.data.root_password_set}
                     customization={customization}
                 />
                 {!formState.data.sameForRoot && (
@@ -164,6 +171,9 @@ export default function Password({ postCallback }) {
                         disabled={isSending}
                         setFormValue={onFormChangeHandler}
                         postRootPassword={postRootPassword}
+                        rootPasswordSet={
+                            getPasswordResponse.data.root_password_set
+                        }
                         customization={customization}
                     />
                 )}

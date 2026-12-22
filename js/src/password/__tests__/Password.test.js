@@ -13,6 +13,7 @@ import {
     getAllByLabelText,
     getByText,
     getAllByText,
+    queryByLabelText,
     render,
     wait,
 } from "foris/testUtils/customTestRender";
@@ -223,5 +224,101 @@ describe("Customized <Password/>", () => {
             mockJSONError(errorMessage);
             await wait(() => expect(mockSetAlert).toBeCalledWith(errorMessage));
         });
+    });
+});
+
+describe("<Password/> with root password set", () => {
+    const LABEL = "Current advanced administration password";
+    let container;
+
+    const change = (element, value) =>
+        fireEvent.change(element, { target: { value } });
+
+    beforeEach(async () => {
+        ({ container } = render(
+            <CustomizationProvider value={false}>
+                <Password />
+            </CustomizationProvider>
+        ));
+        mockAxios.mockResponse({
+            data: { password_set: true, root_password_set: true },
+        });
+        await wait(() => getByLabelText(container, LABEL));
+        change(getByLabelText(container, "Current password"), "foobar11");
+    });
+
+    it("should send current root password with the new one", () => {
+        change(getByLabelText(container, LABEL), "oldroot1");
+        change(getAllByLabelText(container, "New password")[1], "newroot1");
+        change(
+            getAllByLabelText(container, "Confirm new password")[1],
+            "newroot1"
+        );
+        fireEvent.click(getAllByText(container, "Save")[1]);
+        expect(mockAxios.post).toBeCalledWith(
+            "/reforis/api/password",
+            {
+                foris_current_password: "foobar11",
+                root_current_password: "oldroot1",
+                root_password: "newroot1",
+            },
+            expect.anything()
+        );
+    });
+
+    it("should send current root password with the same one for root", () => {
+        fireEvent.click(
+            getByText(
+                container,
+                "Use the same password for advanced administration (root)"
+            )
+        );
+        change(getByLabelText(container, LABEL), "oldroot1");
+        change(getByLabelText(container, "New password"), "foobar22");
+        change(getByLabelText(container, "Confirm new password"), "foobar22");
+        fireEvent.click(getByText(container, "Save"));
+        expect(mockAxios.post).toBeCalledWith(
+            "/reforis/api/password",
+            {
+                foris_current_password: "foobar11",
+                foris_password: "foobar22",
+                root_current_password: "oldroot1",
+                root_password: "foobar22",
+            },
+            expect.anything()
+        );
+    });
+});
+
+describe("<Password/> with root password set for the first time", () => {
+    it("should ask for the current one next time", async () => {
+        const LABEL = "Current advanced administration password";
+        const { container } = render(
+            <CustomizationProvider value={false}>
+                <Password />
+            </CustomizationProvider>
+        );
+        mockAxios.mockResponse({
+            data: { password_set: true, root_password_set: false },
+        });
+        await wait(() =>
+            getByText(container, "Advanced Administration Password")
+        );
+        expect(queryByLabelText(container, LABEL)).toBeNull();
+
+        fireEvent.change(getAllByLabelText(container, "New password")[1], {
+            target: { value: "newroot1" },
+        });
+        fireEvent.change(
+            getAllByLabelText(container, "Confirm new password")[1],
+            { target: { value: "newroot1" } }
+        );
+        fireEvent.click(getAllByText(container, "Save")[1]);
+        mockAxios.mockResponse({ data: { root_password: { result: true } } });
+        await wait(() => expect(mockAxios.get).toBeCalledTimes(2));
+        mockAxios.mockResponse({
+            data: { password_set: true, root_password_set: true },
+        });
+        await wait(() => getByLabelText(container, LABEL));
     });
 });

@@ -40,5 +40,15 @@ def check_password(password):
     return res["status"] in ("unset", "good")
 
 
+def check_root_password(password):
+    """Check given password of ``root`` with ``foris-controller``.
+
+    :return: status: ``good``, ``bad`` or ``unset`` when root has no password.
+    :rtype: str
+    """
+    data = {"password": _decode_password_to_base64(password), "type": "system"}
+    return current_app.backend.perform("password", "check", data)["status"]
+
+
 def _decode_password_to_base64(password):
     return base64.b64encode(password.encode("utf-8")).decode("utf-8")

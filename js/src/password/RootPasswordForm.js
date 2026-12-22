@@ -15,8 +15,11 @@ import {
 } from "foris";
 import PropTypes from "prop-types";
 
+import CurrentRootPasswordInput from "./CurrentRootPasswordInput";
+
 RootPasswordForm.propTypes = {
     formData: PropTypes.shape({
+        currentRootPassword: PropTypes.string,
         newRootPassword: PropTypes.string,
         newRootPasswordRepeat: PropTypes.string,
     }).isRequired,
@@ -31,6 +34,7 @@ RootPasswordForm.propTypes = {
     }),
     setFormValue: PropTypes.func.isRequired,
     postRootPassword: PropTypes.func.isRequired,
+    rootPasswordSet: PropTypes.bool,
     customization: PropTypes.bool.isRequired,
     disabled: PropTypes.bool,
 };
@@ -41,6 +45,7 @@ export default function RootPasswordForm({
     setFormValue,
     submitButtonState,
     postRootPassword,
+    rootPasswordSet,
     disabled,
     customization,
 }) {
@@ -61,6 +66,13 @@ through the <a href="%s" target="_blank" rel="noopener noreferrer">LuCI web inte
                     ),
                 }}
             />
+            {rootPasswordSet && (
+                <CurrentRootPasswordInput
+                    value={formData.currentRootPassword}
+                    setFormValue={setFormValue}
+                    disabled={disabled}
+                />
+            )}
             <PasswordInput
                 newPass
                 withEye
