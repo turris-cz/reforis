@@ -15,12 +15,15 @@ import {
 } from "foris";
 import PropTypes from "prop-types";
 
+import CurrentRootPasswordInput from "./CurrentRootPasswordInput";
+
 ForisPasswordForm.propTypes = {
     formData: PropTypes.shape({
         currentForisPassword: PropTypes.string,
         newForisPassword: PropTypes.string,
         newForisPasswordRepeat: PropTypes.string,
         sameForRoot: PropTypes.bool,
+        currentRootPassword: PropTypes.string,
     }).isRequired,
     submitButtonState: PropTypes.oneOf(
         Object.keys(SUBMIT_BUTTON_STATES).map(
@@ -34,6 +37,7 @@ ForisPasswordForm.propTypes = {
     setFormValue: PropTypes.func.isRequired,
     postForisPassword: PropTypes.func.isRequired,
     passwordSet: PropTypes.bool.isRequired,
+    rootPasswordSet: PropTypes.bool,
     customization: PropTypes.bool.isRequired,
     disabled: PropTypes.bool,
 };
@@ -46,6 +50,7 @@ export default function ForisPasswordForm({
     postForisPassword,
     disabled,
     passwordSet,
+    rootPasswordSet,
     customization,
 }) {
     const [errorFeedbackNew, setErrorFeedbackNew] = useState(false);
@@ -110,6 +115,13 @@ export default function ForisPasswordForm({
                         onChange={setFormValue((value) => ({
                             sameForRoot: { $set: value },
                         }))}
+                        disabled={disabled}
+                    />
+                )}
+                {!customization && formData.sameForRoot && rootPasswordSet && (
+                    <CurrentRootPasswordInput
+                        value={formData.currentRootPassword}
+                        setFormValue={setFormValue}
                         disabled={disabled}
                     />
                 )}

@@ -15,6 +15,9 @@ def get_mocked_send(mocked_data=None):
                     "languages": ["en", "cs"],
                 },
             },
+            "password": {
+                "check": {"status": "good"},
+            },
             **mocked_data,
         }
         return response_data.get(module, {}).get(action, {})

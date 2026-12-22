@@ -8,6 +8,10 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- Ask for the current advanced administration password (root) before changing it
+
 ## [3.11.0] - 2026-11-13
 
 ### Added
